@@ -79,7 +79,7 @@ export function quoteConversion(quote) {
 
 export function catalogReference(base) {
   const usd = positive(base);
-  return usd === null ? null : Math.ceil(cents(usd + 4));
+  return usd === null ? null : Math.ceil(cents(usd + 5));
 }
 
 export function quoteCatalogPayment(
@@ -111,4 +111,5 @@ export function quoteCatalogPayment(
     balanceBs: depositBs === null ? null : cents(bs - depositBs),
   };
 }
+
 
