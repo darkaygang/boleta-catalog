@@ -18,3 +18,6 @@ RF-32: El diseño original del guía debe preservarse; solo se añade un tattoo 
 RF-33: Guía de cuerpo completo sin recorte en popup móvil; logo Digital Solution proporcionado y editable; sin planeta hero. Tres bocetos móviles basados en videos proporcionados para escoger próxima dirección visual, manteniendo catálogo y encargo prioritarios.
 
 RF-34 (aprobado22/10): Implementar Vitrina Cromada: hero con marco/luces y productos originales como cutouts; catálogo inmediatamente debajo con fotos QC intactas. Todas las piezas disponibles por carga progresiva. Editor conserva fondo y fuente hero editables. Desplegar sobre servicio existente; autenticación administrativa desde secreto Render mínimo10caracteres según solicitud expresa, sin literal en repo.
+
+RF-35 (aprobado30/11/2026): Mercancía recibida; venta con pago completo, sin preventa ni fecha de llegada. Carrito exige entrega personal en Barquisimeto, delivery en Barquisimeto (zona) o envío nacional (ciudad/estado). Datos de destino solo en memoria y WhatsApp, nunca analítica/localStorage. Costo y plazo de traslado se confirman aparte. Preservar agotados, archivos, variantes y precios; referencia BCV ceil(USD+4) por unidad. Mensaje no acredita pago.
+

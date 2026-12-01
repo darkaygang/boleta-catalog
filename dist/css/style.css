@@ -3173,3 +3173,39 @@ a,
   font-variant-emoji: text;
 }
 
+.delivery-options {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 18px 0;
+  min-width: 0;
+}
+.delivery-options legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+.delivery-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.delivery-choice input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.delivery-options > input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  min-height: 46px;
+}
+#deliveryError {
+  color: var(--ink);
+  font-weight: 700;
+}
+

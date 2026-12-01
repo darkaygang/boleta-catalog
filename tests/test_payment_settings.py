@@ -26,6 +26,15 @@ class PaymentSettingsTests(unittest.TestCase):
                     validate_settings(payload)
                 self.assertEqual(failure.exception.status_code, 422)
 
+    def test_available_goods_allow_empty_arrival_date_but_reject_bad_dates(self):
+        payload = self.payload()
+        payload["logistics"]["estimated_arrival"] = ""
+        self.assertEqual(validate_settings(payload)["logistics"]["estimated_arrival"], "")
+        for invalid in (None, False, "2026-02-30", "tomorrow"):
+            payload["logistics"]["estimated_arrival"] = invalid
+            with self.assertRaises(HTTPException):
+                validate_settings(payload)
+
     def test_legacy_mode_remains_valid_without_any_exchange_rate(self):
         payload = copy.deepcopy(DEFAULT_SETTINGS)
         self.assertEqual(validate_settings(payload)["payment"]["conversion_mode"], "bcv")
@@ -42,3 +51,4 @@ class PaymentSettingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

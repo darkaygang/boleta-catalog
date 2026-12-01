@@ -79,7 +79,7 @@ def init_db():
                 json.dumps(p.get("gallery", []), ensure_ascii=False),
                 json.dumps(p.get("sizes", []), ensure_ascii=False),
                 p.get("material", ""),
-                p.get("tag", "Por encargo"),
+                p.get("tag", "Disponible en Venezuela"),
                 1 if p.get("is_purchased") else 0,
                 1 if p.get("in_stock", True) else 0,
                 p.get("status", "aprobado")
@@ -163,7 +163,7 @@ def create_product(product_data):
     gallery = json.dumps(product_data.get("gallery", []), ensure_ascii=False)
     sizes = json.dumps(product_data.get("sizes", []), ensure_ascii=False)
     material = product_data.get("material") or product_data.get("description") or ""
-    tag = product_data.get("tag", "Por encargo")
+    tag = product_data.get("tag", "Disponible en Venezuela")
     is_purchased = 1 if product_data.get("is_purchased") else 0
     in_stock_val = product_data.get("in_stock") if product_data.get("in_stock") is not None else product_data.get("available", True)
     in_stock = 1 if in_stock_val else 0
@@ -259,3 +259,4 @@ def mark_as_purchased(product_id, is_purchased=True):
 
 def discard_product(product_id):
     return update_product(product_id, {"status": "descartado"})
+
