@@ -260,7 +260,10 @@ def validate_settings(payload):
         raise HTTPException(422, "Enlace de playlist Spotify inválido.")
     arrival = settings["logistics"]["estimated_arrival"]
     try:
-        datetime.strptime(arrival, "%Y-%m-%d")
+        if not isinstance(arrival, str):
+            raise ValueError()
+        if arrival:
+            datetime.strptime(arrival, "%Y-%m-%d")
     except (TypeError, ValueError):
         raise HTTPException(422, "Fecha estimada inválida.")
     if not isinstance(settings["faq"], list) or len(settings["faq"]) > 30:
@@ -810,4 +813,5 @@ def create_app(store=None):
 
 
 app = create_app()
+
 

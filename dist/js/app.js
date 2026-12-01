@@ -119,9 +119,9 @@ export const defaults = {
   },
   fonts: { heading: "Barlow Condensed", body: "Manrope", hero: "Georgia" },
   logistics: {
-    label: "Por encargo",
-    estimated_arrival: "2026-12-15",
-    note: "Llegada estimada, sujeta a logística.",
+    label: "Disponible en Venezuela",
+    estimated_arrival: "",
+    note: "Entrega personal en Barquisimeto, delivery o envío nacional. Costo y plazo por confirmar.",
   },
   contacts: { store_whatsapp: "584245314215", studio_whatsapp: "573215885381" },
   radio: {
@@ -137,23 +137,23 @@ export const defaults = {
   },
   faq: [
     {
-      question: "¿Cómo encargar?",
+      question: "¿Cómo comprar?",
       answer:
-        "Arma tu selección y consulta disponibilidad y condiciones por WhatsApp.",
+        "Añade tus piezas, elige entrega en el carrito y pide los datos para el pago completo por WhatsApp.",
     },
     {
-      question: "¿Cuándo llega?",
+      question: "¿Cómo recibo mi compra?",
       answer:
-        "Llegada estimada el 15 de diciembre de 2026, sujeta a logística.",
+        "La mercancía ya está en Venezuela. Elige entrega personal en Barquisimeto, delivery o envío nacional en el carrito.",
     },
     {
       question: "¿Cómo elijo mi talla?",
       answer:
-        "Consulta las medidas y confírmalas por WhatsApp antes de encargar.",
+        "Consulta las medidas y confírmalas por WhatsApp antes de comprar.",
     },
   ],
   payment: {
-    deposit_percent: null,
+    deposit_percent: 100,
     bcv_rate: null,
     bcv_date: "",
     usdt_rate: null,
@@ -218,6 +218,7 @@ export const state = {
   variant: null,
   quantity: 1,
   image: 0,
+  delivery: { method: "", destination: "" },
 };
 if (!Array.isArray(state.cart)) state.cart = [];
 export function dateLabel(value) {
@@ -230,7 +231,7 @@ export function dateLabel(value) {
   }).format(new Date(value + "T12:00:00Z"));
 }
 export function arrivalText() {
-  return `${state.settings.logistics.label || "Por encargo"} · Llegada estimada: ${dateLabel(state.settings.logistics.estimated_arrival)}`;
+  return state.settings.logistics.label || "Disponible en Venezuela";
 }
 export function priceNumber(p) {
   const v = p.numeric_usd ?? p.price;
@@ -627,7 +628,7 @@ function renderProductDialog() {
           }
         : p;
   $("productContent").innerHTML =
-    `<div class="product-layout"><button class="icon-btn product-close close-dialog" aria-label="Cerrar producto">×</button><div class="product-gallery"><div class="product-main-image"><img id="detailImage" src="${esc(photos[state.image] || "/images/boleta-logo.webp")}" alt="${esc(p.title || p.name)} — foto ${state.image + 1}" width="650" height="650">${photos.length > 1 ? `<div class="gallery-controls"><button data-gallery-prev aria-label="Foto anterior">←</button><span>${state.image + 1} / ${photos.length}</span><button data-gallery-next aria-label="Foto siguiente">→</button></div>` : ""}</div><div class="gallery-thumbs">${photos.map((src, i) => `<button data-photo="${i}" class="${i === state.image ? "active" : ""}" aria-label="Ver foto ${i + 1}" aria-pressed="${i === state.image}"><img src="${esc(thumbnail(src))}" alt="" width="62" height="62" loading="lazy"></button>`).join("")}</div></div><div class="product-detail"><p class="micro">${esc(p.code || p.id)} / ${esc(p.brand || "BOLETA")}</p><h2 id="productTitle">${esc(p.title || p.name)}</h2>${p.sold_out === true ? '<p class="sold-out-detail" role="status">SOLD OUT · Esta pieza está agotada.</p>' : ""}<p class="detail-price">${esc(primaryPrice(priced))}</p>${bcvPrice(priced) ? `<p class="privacy">${esc(bcvPrice(priced, false))}</p>` : ""}<p class="product-description">${esc(p.description || p.material || "El detalle hace la diferencia. Consulta las medidas y disponibilidad antes de encargar.")}</p><p class="field-label" id="variantLabel">Elige tu variante</p><div class="variant-pills" role="group" aria-labelledby="variantLabel">${vs.map((v) => `<button data-variant="${esc(v.id)}" class="${state.variant?.id === v.id ? "active" : ""}" aria-pressed="${state.variant?.id === v.id}" ${p.sold_out === true || v.available === false || v.stock === 0 ? "disabled" : ""}>${esc(v.label)}</button>`).join("")}</div><div class="quantity-row"><span>Cantidad</span><button data-qty="-1" aria-label="Reducir cantidad">−</button><input id="detailQuantity" type="number" min="1" max="99" value="${state.quantity}" aria-label="Cantidad"><button data-qty="1" aria-label="Aumentar cantidad">+</button></div><p id="detailPaymentSummary" class="privacy">${esc(detailPaymentText())}</p><div class="logistics-note">${esc(arrivalText())}<br>${esc(state.settings.logistics.note)}</div><button id="addSelection" class="button primary" ${p.sold_out === true || !state.variant ? "disabled" : ""}>${p.sold_out === true ? "SOLD OUT · No disponible" : state.variant ? "Añadir a mi selección ↗︎" : "Primero elige tu variante"}</button><p class="privacy">Consulta por WhatsApp antes de pagar. Añadir una pieza no confirma una reserva.</p></div></div>`;
+    `<div class="product-layout"><button class="icon-btn product-close close-dialog" aria-label="Cerrar producto">×</button><div class="product-gallery"><div class="product-main-image"><img id="detailImage" src="${esc(photos[state.image] || "/images/boleta-logo.webp")}" alt="${esc(p.title || p.name)} — foto ${state.image + 1}" width="650" height="650">${photos.length > 1 ? `<div class="gallery-controls"><button data-gallery-prev aria-label="Foto anterior">←</button><span>${state.image + 1} / ${photos.length}</span><button data-gallery-next aria-label="Foto siguiente">→</button></div>` : ""}</div><div class="gallery-thumbs">${photos.map((src, i) => `<button data-photo="${i}" class="${i === state.image ? "active" : ""}" aria-label="Ver foto ${i + 1}" aria-pressed="${i === state.image}"><img src="${esc(thumbnail(src))}" alt="" width="62" height="62" loading="lazy"></button>`).join("")}</div></div><div class="product-detail"><p class="micro">${esc(p.code || p.id)} / ${esc(p.brand || "BOLETA")}</p><h2 id="productTitle">${esc(p.title || p.name)}</h2>${p.sold_out === true ? '<p class="sold-out-detail" role="status">SOLD OUT · Esta pieza está agotada.</p>' : ""}<p class="detail-price">${esc(primaryPrice(priced))}</p>${bcvPrice(priced) ? `<p class="privacy">${esc(bcvPrice(priced, false))}</p>` : ""}<p class="product-description">${esc(p.description || p.material || "El detalle hace la diferencia. Consulta las medidas y disponibilidad antes de comprar.")}</p><p class="field-label" id="variantLabel">Elige tu variante</p><div class="variant-pills" role="group" aria-labelledby="variantLabel">${vs.map((v) => `<button data-variant="${esc(v.id)}" class="${state.variant?.id === v.id ? "active" : ""}" aria-pressed="${state.variant?.id === v.id}" ${p.sold_out === true || v.available === false || v.stock === 0 ? "disabled" : ""}>${esc(v.label)}</button>`).join("")}</div><div class="quantity-row"><span>Cantidad</span><button data-qty="-1" aria-label="Reducir cantidad">−</button><input id="detailQuantity" type="number" min="1" max="99" value="${state.quantity}" aria-label="Cantidad"><button data-qty="1" aria-label="Aumentar cantidad">+</button></div><p id="detailPaymentSummary" class="privacy">${esc(detailPaymentText())}</p><div class="logistics-note">${esc(arrivalText())}<br>${esc(state.settings.logistics.note)}</div><button id="addSelection" class="button primary" ${p.sold_out === true || !state.variant ? "disabled" : ""}>${p.sold_out === true ? "SOLD OUT · No disponible" : state.variant ? "Añadir a mi selección ↗︎" : "Primero elige tu variante"}</button><p class="privacy">Consulta por WhatsApp antes de pagar. Añadir una pieza no confirma una reserva.</p></div></div>`;
 }
 function primaryPrice(p) {
   const quote = quotePayment(priceNumber(p), state.settings.payment || {});
@@ -640,13 +641,12 @@ function bcvPrice(p, compact = false) {
 function detailPaymentText() {
   const p = state.product;
   if (!p || p.sold_out === true) return "";
-  if (!state.variant)
-    return "Elige una variante para calcular el total y el anticipo.";
+  if (!state.variant) return "Elige una variante para calcular el total.";
   const base =
     state.variant && Number(state.variant.price) > 0
       ? Number(state.variant.price)
       : priceNumber(p);
-  if (base === null) return "Precio y anticipo por confirmar.";
+  if (base === null) return "Precio por confirmar.";
   return `${state.quantity} unidad(es) · ${moneyUsd(base * state.quantity)} base. ${paymentText(base * state.quantity, false, catalogReference(base) * state.quantity)}`;
 }
 $("productContent").onclick = (e) => {
@@ -712,7 +712,7 @@ function addToCart() {
     (p) => String(p.id) === String(state.product.id),
   );
   if (state.product.sold_out === true || currentProduct?.sold_out === true) {
-    toast("Esta pieza está sold out y no puede encargarse.");
+    toast("Esta pieza está sold out y no puede comprarse.");
     return;
   }
   const p = state.product,
@@ -800,31 +800,17 @@ function paymentText(total, pending, reference) {
     pending,
     reference,
   );
-  if (!quote) return "Precio, anticipo y saldo por confirmar.";
-  let result =
-    (pending ? "Subtotal conocido: " : "Total: ") +
-    moneyUsd(quote.baseUsd) +
-    (quoteConversion(quote) ? " · " + quoteConversion(quote) : "") +
-    ".";
-  if (pending)
-    return (
-      result +
-      " Faltan precios o disponibilidad: el anticipo y saldo se confirman con la cotización completa."
-    );
-  if (quote.depositPercent !== null) {
-    const depositRef =
-      quote.referenceBcvUsd !== null
-        ? " · Ref. BCV: " + moneyUsd(quote.depositReferenceUsd)
-        : "";
-    const balanceRef =
-      quote.referenceBcvUsd !== null
-        ? " · Ref. BCV: " + moneyUsd(quote.balanceReferenceUsd)
-        : "";
-    result += ` Anticipo ${quote.depositPercent}%: ${moneyUsd(quote.depositBaseUsd)}${depositRef}. Saldo: ${moneyUsd(quote.balanceBaseUsd)}${balanceRef}.`;
-  }
+  if (!quote) return "Precio por confirmar antes de pagar.";
   return (
-    result +
-    " Referencia por pieza: USD + $4, redondeada hacia arriba a dólares enteros. Confirma las condiciones antes de pagar."
+    (pending ? "Subtotal conocido: " : "Total de productos: ") +
+    moneyUsd(quote.baseUsd) +
+    " · " +
+    quoteConversion(quote) +
+    ". " +
+    (pending
+      ? "Confirma los precios y existencias pendientes antes de pagar. "
+      : "Pago completo. ") +
+    "Envío o delivery se cotiza aparte. Confirma el monto final y los datos de pago por WhatsApp."
   );
 }
 function selectionSummary() {
@@ -850,6 +836,38 @@ function selectionSummary() {
   }
   return { total, pending, reference };
 }
+const deliveryOptions = {
+  personal: "Entrega personal en Barquisimeto",
+  delivery: "Delivery en Barquisimeto",
+  nacional: "Envío nacional",
+};
+function deliveryFields() {
+  const { method, destination } = state.delivery;
+  return `<fieldset class="delivery-options"><legend>¿Cómo quieres recibir tu compra?</legend>${Object.entries(
+    deliveryOptions,
+  )
+    .map(
+      ([key, label]) =>
+        `<label class="delivery-choice"><input type="radio" name="deliveryMethod" value="${key}" ${method === key ? "checked" : ""}><span>${label}</span></label>`,
+    )
+    .join(
+      "",
+    )}${method && method !== "personal" ? `<label for="deliveryDestination">${method === "nacional" ? "Ciudad y estado de destino" : "Zona de Barquisimeto"}</label><input id="deliveryDestination" maxlength="160" autocomplete="off" value="${esc(destination)}" placeholder="${method === "nacional" ? "Ej. Valencia, Carabobo" : "Ej. Este, cerca de Las Trinitarias"}">` : ""}<p class="privacy">${method === "personal" ? "Coordinamos punto y horario por WhatsApp." : "Costo y plazo por confirmar por WhatsApp. No están incluidos en el total de productos."}</p><p id="deliveryError" role="alert"></p></fieldset>`;
+}
+$("selectionContent").addEventListener("change", (e) => {
+  if (e.target.name === "deliveryMethod") {
+    state.delivery.method = e.target.value;
+    state.delivery.destination = "";
+    renderSelection();
+    $("selectionContent")
+      .querySelector(`input[value="${state.delivery.method}"]`)
+      ?.focus();
+  }
+});
+$("selectionContent").addEventListener("input", (e) => {
+  if (e.target.id === "deliveryDestination")
+    state.delivery.destination = e.target.value;
+});
 export function renderSelection() {
   const { total, pending, reference } = selectionSummary();
   $("selectionContent").innerHTML = state.cart.length
@@ -860,7 +878,7 @@ export function renderSelection() {
         )
         .join(
           "",
-        )}</div><div class="selection-bottom"><div class="selection-total"><span>${pending ? "Subtotal conocido" : "Total de referencia"}</span><span>${esc(primaryPrice({ numeric_usd: total }))}</span></div>${pending ? "<p>Hay precios o disponibilidad por confirmar. Solicita la cotización completa.</p>" : ""}${paymentText(total, pending, reference) ? `<p>${esc(paymentText(total, pending, reference))}</p>` : ""}<p>${esc(arrivalText())}. ${esc(state.settings.logistics.note)} Consultar no confirma reserva ni pago.</p><button id="checkoutButton" class="button primary">Consultar por WhatsApp ↗︎</button></div>`
+        )}</div><div class="selection-bottom"><div class="selection-total"><span>${pending ? "Subtotal conocido" : "Total de referencia"}</span><span>${esc(primaryPrice({ numeric_usd: total }))}</span></div>${pending ? "<p>Hay precios o disponibilidad por confirmar. Solicita la cotización completa.</p>" : ""}${paymentText(total, pending, reference) ? `<p>${esc(paymentText(total, pending, reference))}</p>` : ""}<p>${esc(arrivalText())}. ${esc(state.settings.logistics.note)} Tu pedido se confirma cuando BOLETA verifique el pago y la disponibilidad.</p>${deliveryFields()}<button id="checkoutButton" class="button primary">Comprar por WhatsApp ↗︎</button></div>`
     : '<div class="empty"><p>Tu selección empieza con una pieza.</p><button class="small-button" id="continueShopping">Explorar el archivo ↗︎</button></div>';
 }
 function openSelection() {
@@ -896,6 +914,20 @@ $("selectionContent").onclick = async (e) => {
     $("catalogo").scrollIntoView();
   }
   if (e.target.closest("#checkoutButton")) {
+    const { method, destination } = state.delivery;
+    if (
+      !deliveryOptions[method] ||
+      (method !== "personal" && !destination.trim())
+    ) {
+      $("deliveryError").textContent = !method
+        ? "Elige una opción de entrega para continuar."
+        : "Indica el destino para coordinar tu entrega.";
+      (!method
+        ? $("selectionContent").querySelector('[name="deliveryMethod"]')
+        : $("deliveryDestination")
+      )?.focus();
+      return;
+    }
     const checkoutWindow = window.open("about:blank", "_blank");
     if (checkoutWindow) checkoutWindow.opener = null;
     try {
@@ -907,7 +939,7 @@ $("selectionContent").onclick = async (e) => {
     }
     if (!state.cart.length) {
       checkoutWindow?.close();
-      toast("Tu selección no contiene piezas disponibles para encargar.");
+      toast("Tu selección no contiene piezas disponibles para comprar.");
       return;
     }
     const { total, pending, reference } = selectionSummary();
@@ -916,7 +948,7 @@ $("selectionContent").onclick = async (e) => {
         `• ${p?.code || x.id} ${p?.title || p?.name || "Producto por confirmar"} | ${x.variant} | Cantidad: ${x.quantity} | ${p ? priceLabel(p) + " base" : "por confirmar"}${p && bcvPrice(p) ? " | " + bcvPrice(p) : ""}${!v || v.available === false || v.stock === 0 || (v.stock !== undefined && v.stock !== null && x.quantity > Number(v.stock)) ? " | DISPONIBILIDAD POR CONFIRMAR" : ""}`,
     );
     goWhatsApp(
-      `Hola BOLETA, quiero consultar esta selección:\n\n${lines.join("\n")}\n\n${pending ? "Subtotal USD base conocido" : "Total USD base"}: $${total.toFixed(2)}${pending ? " + precios pendientes" : ""}.\n${arrivalText()}.\n${paymentText(total, pending, reference)}\nPor favor confirma disponibilidad, medidas, precio final, anticipo y condiciones de entrega. Entiendo que este mensaje no confirma una reserva.`,
+      `Hola BOLETA, quiero comprar estas piezas:\n\n${lines.join("\n")}\n\n${pending ? "Subtotal USD base conocido" : "Total USD base"}: $${total.toFixed(2)}${pending ? " + precios pendientes" : ""}.\n${arrivalText()}.\n${paymentText(total, pending, reference)}\n${`Entrega: ${deliveryOptions[method]}${method !== "personal" ? " | Destino: " + destination.trim() : " | Coordinar punto y horario"}.`}\nPor favor confirma disponibilidad, costo y plazo de entrega y envíame los datos para realizar el pago completo. Entiendo que el pedido se confirma tras verificar el pago.`,
       false,
       checkoutWindow,
     );
@@ -995,7 +1027,7 @@ const steps = [
   {
     target: "como-encargar",
     title: "Confirmamos por WhatsApp.",
-    text: "Desde tu selección, pulsa Consultar. Confirmaremos disponibilidad, precio y condiciones contigo antes de pagar.",
+    text: "Elige entrega personal, delivery o envío nacional en el carrito. Pulsa Comprar por WhatsApp para confirmar el total y realizar el pago completo.",
   },
 ];
 function drawTour() {

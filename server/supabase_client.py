@@ -113,7 +113,7 @@ def supabase_to_frontend(row: Dict[str, Any]) -> Dict[str, Any]:
         "sizes": row.get("sizes") or ["Única"],
         "description": desc,
         "material": desc,
-        "tag": "POR ENCARGO",
+        "tag": "DISPONIBLE",
         "is_purchased": False,
         "in_stock": available,
         "available": available,
@@ -291,3 +291,4 @@ def sync_initial_catalog_to_supabase(local_products: List[Dict[str, Any]]) -> in
     except Exception as e:
         print(f"Aviso en sync_initial_catalog_to_supabase: {e}", file=sys.stderr)
         return 0
+

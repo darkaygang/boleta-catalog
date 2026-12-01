@@ -19,12 +19,13 @@ DEFAULT_SETTINGS = {
         "archive_title": "TU PRÓXIMA\nPIEZA.", "archive_description": "Encuentra lo que va contigo. Arma tu selección y hablamos.",
     },
     "site_sections": {"order": ["catalog", "radio", "categories", "studio", "how", "faq", "community"], "hidden": []},
-    "logistics": {"label": "Por encargo", "estimated_arrival": "2026-12-15", "note": "Llegada estimada, sujeta a logística."},
+    "logistics": {"label": "Disponible en Venezuela", "estimated_arrival": "", "note": "Entrega personal en Barquisimeto, delivery o envío nacional. Costo y plazo por confirmar."},
     "contacts": {"store_whatsapp": "584245314215", "studio_whatsapp": "573215885381"},
     "radio": {"playlist_url": "https://open.spotify.com/playlist/7JwsCKwcOZGfaWoJu8guQn"},
     "studio": {"title": "TU NEGOCIO. OTRA DIMENSIÓN.", "description": "Webs, automatización y experiencias digitales por Digital Solution.", "cta": "¿Quieres una página web así para tu negocio?", "url": "https://digital-solution-page.vercel.app", "logo": "/images/digital-solution-logo.webp"},
-    "faq": [{"question": "¿Cómo encargar?", "answer": "Arma tu selección y consulta disponibilidad y condiciones por WhatsApp."}, {"question": "¿Cuándo llega?", "answer": "Llegada estimada el 15 de diciembre, sujeta a logística."}, {"question": "¿Cómo elijo mi talla?", "answer": "Consulta las medidas y confírmalas por WhatsApp antes de encargar."}],
-    "payment": {"deposit_percent": None, "bcv_rate": None, "bcv_date": "", "usdt_rate": None, "usdt_date": "", "conversion_mode": "bcv"},
+    "faq": [{"question": "¿Cómo comprar?", "answer": "Añade tus piezas, elige entrega en el carrito y pide los datos para el pago completo por WhatsApp."}, {"question": "¿Cómo recibo mi compra?", "answer": "La mercancía ya está en Venezuela. Elige la modalidad de entrega en el carrito."}, {"question": "¿Cómo elijo mi talla?", "answer": "Consulta las medidas y confírmalas por WhatsApp antes de comprar."}],
+    "payment": {"deposit_percent": 100, "bcv_rate": None, "bcv_date": "", "usdt_rate": None, "usdt_date": "", "conversion_mode": "bcv"},
     "rewards": {"enabled": False, "terms": "", "prizes": []},
 }
 ALLOWED_FONTS = {"Arial", "Arial Black", "Helvetica", "Georgia", "Courier New", "Impact", "Verdana", "Trebuchet MS", "system-ui", "Manrope", "DM Mono", "Barlow Condensed"}
+
