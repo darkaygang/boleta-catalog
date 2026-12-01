@@ -21,3 +21,6 @@ RF-34 (aprobado22/10): Implementar Vitrina Cromada: hero con marco/luces y produ
 
 RF-35 (aprobado30/11/2026): Mercancía recibida; venta con pago completo, sin preventa ni fecha de llegada. Carrito exige entrega personal en Barquisimeto, delivery en Barquisimeto (zona) o envío nacional (ciudad/estado). Datos de destino solo en memoria y WhatsApp, nunca analítica/localStorage. Costo y plazo de traslado se confirman aparte. Preservar agotados, archivos, variantes y precios; referencia BCV ceil(USD+4) por unidad. Mensaje no acredita pago.
 
+
+RF-36 (aprobado01/12/2026): Referencia BCV por unidad=ceil(USD+5), expresada en dólares enteros. Sustituye el margen anterior de $4. Precio USD base, pago completo y entrega se conservan.
+
