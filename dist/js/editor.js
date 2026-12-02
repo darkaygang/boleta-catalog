@@ -324,28 +324,7 @@ async function renderPanel(tab = panelTab) {
       el.textContent = err.message;
     }
   }
-  if (tab === "stats") {
-    el.innerHTML = "<p>Cargando métricas…</p>";
-    try {
-      const s = await adminApi("/api/admin/stats");
-      el.innerHTML = `<h3>Señales del archivo</h3><div class="stat-grid"><div><b>${Number(s.totals) || 0}</b><span>EVENTOS CON CONSENTIMIENTO</span></div><div><b>${Number(s.leads_count) || 0}</b><span>CONTACTOS RECIBIDOS</span></div></div><div class="admin-list">${
-        Object.entries(s.events || {})
-          .map(
-            ([key, val]) =>
-              `<div><strong>${esc(key)}</strong><p>${Number(val)} eventos</p></div>`,
-          )
-          .join("") || "<p>Aún no hay eventos registrados.</p>"
-      }</div><p class="editor-note">${esc(s.note || "Clics en WhatsApp no confirman conversaciones ni pagos.")} Las métricas solo se registran cuando el visitante lo permite en Privacidad.</p><h3>Actividad por día</h3><div class="admin-list">${Object.entries(
-        s.daily || {},
-      )
-        .slice(-14)
-        .reverse()
-        .map(([day, n]) => `<div>${esc(day)} · ${Number(n)} eventos</div>`)
-        .join("")}</div>`;
-    } catch (err) {
-      el.textContent = err.message;
-    }
-  }
+  if (tab === "stats") await renderMonthlyStats(el);
   if (tab === "leads") {
     el.innerHTML = "<p>Cargando contactos privados…</p>";
     try {
@@ -1045,4 +1024,288 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 
+let selectedStatsMonth = "";
+let statsRequestId = 0;
+const statsCount = (value) =>
+  Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0);
+function statsDuration(value) {
+  const seconds = Math.round(statsCount(value));
+  return seconds >= 60
+    ? Math.floor(seconds / 60) +
+        " min " +
+        String(seconds % 60).padStart(2, "0") +
+        " s"
+    : seconds + " s";
+}
+function statsMonthLabel(value) {
+  const date = new Date(value + "-01T12:00:00Z");
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("es-VE", {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(date);
+}
+async function renderMonthlyStats(el, requestedMonth = selectedStatsMonth) {
+  const requestId = ++statsRequestId;
+  el.innerHTML = '<p role="status">Cargando métricas del mes…</p>';
+  try {
+    const query = /^\d{4}-\d{2}$/.test(requestedMonth)
+      ? "?month=" + encodeURIComponent(requestedMonth)
+      : "";
+    const result = await adminApi("/api/admin/stats" + query);
+    if (!el.isConnected || requestId !== statsRequestId) return;
+    const month = /^\d{4}-\d{2}$/.test(result.selected_month || "")
+      ? result.selected_month
+      : requestedMonth || new Date().toISOString().slice(0, 7);
+    selectedStatsMonth = month;
+    const months = new Set(
+      (Array.isArray(result.months) ? result.months : []).filter((m) =>
+        /^\d{4}-\d{2}$/.test(m),
+      ),
+    );
+    const end = new Date(month + "-01T12:00:00Z");
+    for (let i = 0; i < 13; i++)
+      months.add(
+        new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1))
+          .toISOString()
+          .slice(0, 7),
+      );
+    const choices = [...months].sort().reverse().slice(0, 13);
+    if (!choices.includes(month)) choices.push(month);
+    const monthly = result.monthly || null;
+    const events = monthly?.events || {};
+    const visits = statsCount(monthly?.sessions);
+    const pageViews = statsCount(monthly?.page_views);
+    const sources = {
+      instagram: "Instagram",
+      facebook: "Facebook",
+      whatsapp: "WhatsApp",
+      telegram: "Telegram",
+      direct: "Directo",
+      other: "Otros",
+    };
+    const deviceNames = { mobile: "Teléfono / tablet", desktop: "Escritorio" };
+    const steps = [
+      ["Cargas de página", pageViews],
+      ["Vistas de producto", statsCount(events.view_product)],
+      ["Añadidos a selección", statsCount(events.add_to_selection)],
+      ["Aperturas de selección", statsCount(events.open_cart)],
+      ["Clics WhatsApp desde selección", statsCount(events.checkout_whatsapp)],
+    ];
+    const rate = (value) =>
+      visits
+        ? ((value / visits) * 100).toLocaleString("es-VE", {
+            maximumFractionDigits: 1,
+          }) + "%"
+        : "—";
+    const rows = Object.entries(result.daily || {})
+      .filter(
+        ([day]) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(day) && day.startsWith(month + "-"),
+      )
+      .sort(([a], [b]) => b.localeCompare(a));
+    const products = (Array.isArray(monthly?.products) ? monthly.products : [])
+      .slice()
+      .sort((a, b) => statsCount(b.views) - statsCount(a.views))
+      .slice(0, 20);
+    const measurementStart = monthly?.started_at || result.started_at;
+    const startDate = measurementStart ? new Date(measurementStart) : null;
+    const since =
+      startDate && !Number.isNaN(startDate.getTime())
+        ? startDate.toLocaleDateString("es-VE", { timeZone: "UTC" })
+        : "esta implementación";
+    el.innerHTML =
+      '<h3>El mes en señales.</h3><label>Mes<select id="statsMonth">' +
+      choices
+        .map(
+          (m) =>
+            '<option value="' +
+            esc(m) +
+            '" ' +
+            (m === month ? "selected" : "") +
+            ">" +
+            esc(statsMonthLabel(m)) +
+            "</option>",
+        )
+        .join("") +
+      "</select></label>" +
+      '<p class="editor-note">Datos consentidos desde ' +
+      esc(since) +
+      ". Visitantes estimados = navegadores observados, no personas exactas. Una visita es una sesión con carga de página.</p>" +
+      '<div class="stat-grid"><div><b>' +
+      (monthly ? visits.toLocaleString("es-VE") : "—") +
+      "</b><span>VISITAS / SESIONES</span></div><div><b>" +
+      (monthly
+        ? statsCount(monthly.unique_visitors_estimate).toLocaleString("es-VE")
+        : "—") +
+      "</b><span>VISITANTES ESTIMADOS</span></div><div><b>" +
+      (monthly ? esc(statsDuration(monthly.avg_active_seconds)) : "—") +
+      "</b><span>TIEMPO ACTIVO MEDIO / VISITA</span></div><div><b>" +
+      (monthly
+        ? statsCount(events.checkout_whatsapp).toLocaleString("es-VE")
+        : "—") +
+      "</b><span>CLICS WA DESDE SELECCIÓN</span></div></div>" +
+      (!monthly
+        ? '<p class="editor-note">Este servidor conserva el historial anterior de eventos, pero todavía no devuelve el nuevo resumen mensual. No se reconstruyen visitas ni duración retroactivamente.</p>'
+        : "") +
+      '<p class="editor-note">El tiempo activo excluye la pestaña oculta y la inactividad de más de 60 segundos. Estas métricas no cubren a quienes no aceptaron medición.</p>' +
+      '<button class="button secondary" id="exportMonthlyStats">Exportar este mes CSV ↓</button>' +
+      '<h3>Recorrido: acciones, no ventas.</h3><p class="editor-note">Acciones por cada 100 visitas. Una visita puede abrir varios productos o añadir varias piezas: los porcentajes pueden superar 100%. No son conversiones de personas ni tasas de abandono.</p><div class="admin-list">' +
+      steps
+        .map(
+          ([label, count]) =>
+            "<div><strong>" +
+            esc(label) +
+            "</strong><p>" +
+            count.toLocaleString("es-VE") +
+            " acciones · " +
+            (monthly ? esc(rate(count)) : "—") +
+            " por visita</p></div>",
+        )
+        .join("") +
+      "</div>" +
+      '<h3>Fuentes registradas</h3><div class="admin-list">' +
+      Object.entries(sources)
+        .map(
+          ([key, label]) =>
+            "<div><strong>" +
+            label +
+            "</strong><p>" +
+            statsCount(monthly?.sources?.[key]).toLocaleString("es-VE") +
+            "</p></div>",
+        )
+        .join("") +
+      "</div>" +
+      '<h3>Dispositivos</h3><div class="admin-list">' +
+      Object.entries(deviceNames)
+        .map(
+          ([key, label]) =>
+            "<div><strong>" +
+            label +
+            "</strong><p>" +
+            statsCount(monthly?.devices?.[key]).toLocaleString("es-VE") +
+            "</p></div>",
+        )
+        .join("") +
+      "</div>" +
+      '<h3>Piezas más vistas · máximo 20</h3><div class="admin-list">' +
+      (products
+        .map(
+          (p) =>
+            "<div><strong>" +
+            esc(p.title || p.id) +
+            "</strong><p>" +
+            esc(p.id) +
+            " · " +
+            statsCount(p.views).toLocaleString("es-VE") +
+            " vistas · " +
+            statsCount(p.adds).toLocaleString("es-VE") +
+            " añadidos</p></div>",
+        )
+        .join("") ||
+        "<p>Aún no hay vistas de productos registradas en este mes.</p>") +
+      "</div>" +
+      '<h3>Actividad por día</h3><p class="micro">Conteo de eventos del mes, no visitantes únicos por día.</p><div class="admin-list">' +
+      (rows
+        .map(
+          ([day, count]) =>
+            "<div>" +
+            esc(day) +
+            " · " +
+            statsCount(count).toLocaleString("es-VE") +
+            " eventos</div>",
+        )
+        .join("") || "<p>Sin eventos diarios en este mes.</p>") +
+      "</div>" +
+      '<h3>Historial acumulado</h3><p class="editor-note">' +
+      statsCount(result.totals).toLocaleString("es-VE") +
+      " eventos anteriores y actuales · " +
+      statsCount(result.leads_count).toLocaleString("es-VE") +
+      ' contactos recibidos en total. Los contactos no se atribuyen automáticamente a este mes. Los eventos anteriores no aportan tiempo activo retroactivo.</p><p class="editor-note">' +
+      esc(
+        result.note ||
+          "Los clics en WhatsApp no confirman conversaciones, reservas ni pagos.",
+      ) +
+      "</p>";
+    $("statsMonth").onchange = (event) =>
+      renderMonthlyStats(el, event.target.value);
+    $("exportMonthlyStats").disabled = !monthly;
+    $("exportMonthlyStats").onclick = () => {
+      const csvRows = [["mes", "tipo", "clave", "valor", "unidad"]];
+      const add = (type, key, value, unit = "conteo") =>
+        csvRows.push([month, type, key, value, unit]);
+      add("resumen", "page_views", pageViews);
+      add("resumen", "sessions", visits);
+      add(
+        "resumen",
+        "unique_visitors_estimate",
+        statsCount(monthly.unique_visitors_estimate),
+      );
+      add(
+        "resumen",
+        "active_seconds",
+        statsCount(monthly.active_seconds),
+        "segundos",
+      );
+      add(
+        "resumen",
+        "avg_active_seconds",
+        statsCount(monthly.avg_active_seconds),
+        "segundos_por_visita",
+      );
+      for (const [key, value] of Object.entries(events))
+        if (/^[a-z_]{1,80}$/.test(key)) add("evento", key, statsCount(value));
+      for (const key of Object.keys(sources))
+        add("fuente", key, statsCount(monthly.sources?.[key]));
+      for (const key of Object.keys(deviceNames))
+        add("dispositivo", key, statsCount(monthly.devices?.[key]));
+      for (const product of products) {
+        add(
+          "producto_vistas",
+          String(product.id) + " / " + String(product.title || ""),
+          statsCount(product.views),
+        );
+        add("producto_anadidos", String(product.id), statsCount(product.adds));
+      }
+      for (const [day, count] of rows)
+        add("dia_eventos", day, statsCount(count));
+      add(
+        "nota",
+        "alcance",
+        "Solo métricas consentidas. Navegadores estimados; no personas exactas. Sin ventas ni abandono inferidos.",
+        "texto",
+      );
+      const csv =
+        "\uFEFF" +
+        csvRows
+          .map((row) =>
+            row
+              .map((value) => {
+                const text = String(value ?? "");
+                return (
+                  '"' +
+                  (/^\s*[=+@-]/.test(text) ? "'" : "") +
+                  text.replace(/"/g, '""') +
+                  '"'
+                );
+              })
+              .join(","),
+          )
+          .join("\r\n");
+      const url = URL.createObjectURL(
+        new Blob([csv], { type: "text/csv;charset=utf-8" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "boleta-metricas-" + month + ".csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+  } catch (error) {
+    if (el.isConnected && requestId === statsRequestId)
+      el.textContent = error.message;
+  }
+}
 
