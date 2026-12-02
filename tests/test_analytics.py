@@ -83,3 +83,15 @@ class AnalyticsTests(unittest.TestCase):
         self.put({"event": "open_cart"})
         self.assertLessEqual(len(self.state["stats"]["monthly"]), 13)
 
+    def test_live_session_keeps_time_after_two_hours_and_existing_products_keep_counts(self):
+        self.put(self.page)
+        active = {"event": "active_time", "session_id": self.session, "active_seconds": 3600}
+        self.put(active, "2026-12-02T13:00:00+00:00")
+        self.put({**active, "active_seconds": 7300}, "2026-12-02T14:01:40+00:00")
+        self.assertEqual(report(self.state, "2026-12")["monthly"]["active_seconds"], 7300)
+        row = self.state["stats"]["monthly"]["2026-12"]
+        row["products"] = {str(i): {"views": 0, "adds": 0} for i in range(499)}
+        row["products"]["P1"] = {"views": 1, "adds": 0}
+        self.put({"event": "view_product", "product_id": "P1"}, "2026-12-02T14:02:00+00:00")
+        self.assertEqual(row["products"]["P1"]["views"], 2)
+

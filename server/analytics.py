@@ -59,8 +59,8 @@ def record(state, data, stamp, secret):
     months = stats.setdefault("monthly", {})
     row = months.setdefault(month, {"page_views": 0, "sessions": 0, "active_seconds": 0, "events": {}, "sources": {}, "devices": {}, "products": {}, "daily": {}, "visitors": [0] * 1024})
     sessions = stats.setdefault("active_sessions", {})
-    # Two hours of deduplication, at most 2000 live page sessions.
-    sessions = {k: v for k, v in sessions.items() if epoch - v["at"] < 7200}
+    # Expire after two hours without a heartbeat, at most 2000 live page sessions.
+    sessions = {k: v for k, v in sessions.items() if epoch - v.get("seen", v["at"]) < 7200}
     stats["active_sessions"] = sessions
     sid = digest(secret, "session:" + data["session_id"]).hex()[:32] if data.get("session_id") else None
     label = data["event"]
@@ -68,6 +68,7 @@ def record(state, data, stamp, secret):
         session = sessions.get(sid)
         if not session:
             return
+        session["seen"] = epoch
         seconds = min(data["active_seconds"], max(0, int(epoch - session["at"]) + 2))
         delta = max(0, seconds - session["seconds"])
         session["seconds"] += delta
@@ -95,7 +96,7 @@ def record(state, data, stamp, secret):
     day_row["events"] += 1
     row["events"][label] = row["events"].get(label, 0) + 1
     pid = data.get("product_id")
-    if pid and label in {"view_product", "add_to_selection"} and len(row["products"]) < 500:
+    if pid and label in {"view_product", "add_to_selection"} and (pid in row["products"] or len(row["products"]) < 500):
         if any(str(p["id"]) == pid for p in state["products"]):
             product = row["products"].setdefault(pid, {"views": 0, "adds": 0})
             product["views" if label == "view_product" else "adds"] += 1

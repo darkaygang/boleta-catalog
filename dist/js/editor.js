@@ -1,3 +1,4 @@
+import { setMetricsEditor } from "./analytics.js";
 import {
   $,
   esc,
@@ -103,6 +104,7 @@ async function enter() {
   published = structuredClone(data.published);
   dirty = false;
   state.editor = true;
+  setMetricsEditor(true);
   applySettings(draft);
   draft = structuredClone(state.settings);
   renderBar();
@@ -601,6 +603,7 @@ async function doExit() {
     return;
   }
   state.editor = false;
+  setMetricsEditor(false);
   csrf = "";
   document.querySelector(".editor-panel")?.remove();
   document.querySelector(".editor-bar")?.remove();

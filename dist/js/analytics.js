@@ -23,7 +23,9 @@ let disabled = false,
   visible = !document.hidden;
 let pending = Promise.resolve();
 export function setMetricsEditor(value) {
+  tick();
   disabled = value;
+  lastTick = lastInteraction = performance.now();
 }
 function allowed() {
   return (
