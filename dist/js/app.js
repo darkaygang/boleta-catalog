@@ -1,4 +1,10 @@
 import {
+  recordEvent,
+  startMetrics,
+  setMetricsConsent,
+  offerMetrics,
+} from "./analytics.js";
+import {
   quoteCatalogPayment as quotePayment,
   catalogReference,
   quoteConversion,
@@ -350,17 +356,9 @@ export function goWhatsApp(text, studio = false, targetWindow = null) {
   } else window.open(url, "_blank", "noopener,noreferrer");
 }
 export function track(event, properties = {}) {
-  if (readLocal("boleta-analytics", false) !== true) return;
-  fetch("/api/events", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      event,
-      ...(properties.product_id ? { product_id: properties.product_id } : {}),
-    }),
-  }).catch(() => {});
+  if (!state.editor) recordEvent(event, properties);
 }
+
 function mergeSettings(input) {
   const result = structuredClone(defaults);
   for (const key of Object.keys(result)) {
@@ -628,7 +626,7 @@ function renderProductDialog() {
           }
         : p;
   $("productContent").innerHTML =
-    `<div class="product-layout"><button class="icon-btn product-close close-dialog" aria-label="Cerrar producto">×</button><div class="product-gallery"><div class="product-main-image"><img id="detailImage" src="${esc(photos[state.image] || "/images/boleta-logo.webp")}" alt="${esc(p.title || p.name)} — foto ${state.image + 1}" width="650" height="650">${photos.length > 1 ? `<div class="gallery-controls"><button data-gallery-prev aria-label="Foto anterior">←</button><span>${state.image + 1} / ${photos.length}</span><button data-gallery-next aria-label="Foto siguiente">→</button></div>` : ""}</div><div class="gallery-thumbs">${photos.map((src, i) => `<button data-photo="${i}" class="${i === state.image ? "active" : ""}" aria-label="Ver foto ${i + 1}" aria-pressed="${i === state.image}"><img src="${esc(thumbnail(src))}" alt="" width="62" height="62" loading="lazy"></button>`).join("")}</div></div><div class="product-detail"><p class="micro">${esc(p.code || p.id)} / ${esc(p.brand || "BOLETA")}</p><h2 id="productTitle">${esc(p.title || p.name)}</h2>${p.sold_out === true ? '<p class="sold-out-detail" role="status">SOLD OUT · Esta pieza está agotada.</p>' : ""}<p class="detail-price">${esc(primaryPrice(priced))}</p>${bcvPrice(priced) ? `<p class="privacy">${esc(bcvPrice(priced, false))}</p>` : ""}<p class="product-description">${esc(p.description || p.material || "El detalle hace la diferencia. Consulta las medidas y disponibilidad antes de comprar.")}</p><p class="field-label" id="variantLabel">Elige tu variante</p><div class="variant-pills" role="group" aria-labelledby="variantLabel">${vs.map((v) => `<button data-variant="${esc(v.id)}" class="${state.variant?.id === v.id ? "active" : ""}" aria-pressed="${state.variant?.id === v.id}" ${p.sold_out === true || v.available === false || v.stock === 0 ? "disabled" : ""}>${esc(v.label)}</button>`).join("")}</div><div class="quantity-row"><span>Cantidad</span><button data-qty="-1" aria-label="Reducir cantidad">−</button><input id="detailQuantity" type="number" min="1" max="99" value="${state.quantity}" aria-label="Cantidad"><button data-qty="1" aria-label="Aumentar cantidad">+</button></div><p id="detailPaymentSummary" class="privacy">${esc(detailPaymentText())}</p><div class="logistics-note">${esc(arrivalText())}<br>${esc(state.settings.logistics.note)}</div><button id="addSelection" class="button primary" ${p.sold_out === true || !state.variant ? "disabled" : ""}>${p.sold_out === true ? "SOLD OUT · No disponible" : state.variant ? "Añadir a mi selección ↗︎" : "Primero elige tu variante"}</button><p class="privacy">Consulta por WhatsApp antes de pagar. Añadir una pieza no confirma una reserva.</p></div></div>`;
+    `<div class="product-layout"><button class="icon-btn product-close close-dialog" aria-label="Cerrar producto">×</button><div class="product-gallery"><div class="product-main-image"><img id="detailImage" src="${esc(photos[state.image] || "/images/boleta-logo.webp")}" alt="${esc(p.title || p.name)} — foto ${state.image + 1}" width="650" height="650">${photos.length > 1 ? `<div class="gallery-controls"><button data-gallery-prev aria-label="Foto anterior">←</button><span>${state.image + 1} / ${photos.length}</span><button data-gallery-next aria-label="Foto siguiente">→</button></div>` : ""}</div><div class="gallery-thumbs">${photos.map((src, i) => `<button data-photo="${i}" class="${i === state.image ? "active" : ""}" aria-label="Ver foto ${i + 1}" aria-pressed="${i === state.image}"><img src="${esc(thumbnail(src))}" alt="" width="62" height="62" loading="lazy"></button>`).join("")}</div></div><div class="product-detail"><p class="micro">${esc(p.code || p.id)} / ${esc(p.brand || "BOLETA")}</p><h2 id="productTitle">${esc(p.title || p.name)}</h2>${p.sold_out === true ? '<p class="sold-out-detail" role="status">SOLD OUT · Esta pieza está agotada.</p>' : ""}<p class="detail-price">${esc(primaryPrice(priced))}</p>${bcvPrice(priced) ? `<p class="privacy">${esc(bcvPrice(priced, false))}</p>` : ""}<p class="product-description">${esc(p.description || p.material || "El detalle hace la diferencia. Consulta las medidas y disponibilidad antes de comprar.")}</p><p class="field-label" id="variantLabel">Elige tu variante</p><div class="variant-pills" role="group" aria-labelledby="variantLabel">${vs.map((v) => `<button data-variant="${esc(v.id)}" class="${state.variant?.id === v.id ? "active" : ""}" aria-pressed="${state.variant?.id === v.id}" ${p.sold_out === true || v.available === false || v.stock === 0 ? "disabled" : ""}>${esc(v.label)}</button>`).join("")}</div><div class="quantity-row"><span>Cantidad</span><button data-qty="-1" aria-label="Reducir cantidad">−</button><input id="detailQuantity" type="number" min="1" max="99" value="${state.quantity}" aria-label="Cantidad"><button data-qty="1" aria-label="Aumentar cantidad">+</button></div><p id="detailPaymentSummary" class="privacy">${esc(detailPaymentText())}</p><div class="logistics-note">${esc(arrivalText())}<br>${esc(state.settings.logistics.note)}</div><button id="addSelection" class="button primary" ${p.sold_out === true || !state.variant ? "disabled" : ""}>${p.sold_out === true ? "SOLD OUT · No disponible" : state.variant ? "Añadir a mi selección ↗︎" : "Primero elige tu variante"}</button><button id="shareProduct" class="button secondary">Compartir esta pieza</button><p class="privacy">Consulta por WhatsApp antes de pagar. Añadir una pieza no confirma una reserva.</p></div></div>`;
 }
 function primaryPrice(p) {
   const quote = quotePayment(priceNumber(p), state.settings.payment || {});
@@ -649,7 +647,30 @@ function detailPaymentText() {
   if (base === null) return "Precio por confirmar.";
   return `${state.quantity} unidad(es) · ${moneyUsd(base * state.quantity)} base. ${paymentText(base * state.quantity, false, catalogReference(base) * state.quantity)}`;
 }
-$("productContent").onclick = (e) => {
+$("productContent").onclick = async (e) => {
+  if (e.target.closest("#shareProduct")) {
+    const url = new URL(location.origin + location.pathname);
+    url.searchParams.set("pieza", String(state.product.id));
+    try {
+      if (navigator.share)
+        await navigator.share({
+          title: state.product.title || state.product.name,
+          url: url.href,
+        });
+      else {
+        await navigator.clipboard.writeText(url.href);
+        toast("Enlace de la pieza copiado.");
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        $("noticeTitle").textContent = "ENLACE DE TU PIEZA";
+        $("noticeContent").innerHTML =
+          `<label>Copia este enlace<input readonly value="${esc(url.href)}"></label>`;
+        openDialog("noticeDialog");
+      }
+    }
+    return;
+  }
   if (
     e.target.closest("[data-gallery-prev]") ||
     e.target.closest("[data-gallery-next]")
@@ -882,6 +903,7 @@ export function renderSelection() {
     : '<div class="empty"><p>Tu selección empieza con una pieza.</p><button class="small-button" id="continueShopping">Explorar el archivo ↗︎</button></div>';
 }
 function openSelection() {
+  track("open_cart");
   renderSelection();
   openDialog("selectionDialog");
 }
@@ -943,6 +965,7 @@ $("selectionContent").onclick = async (e) => {
       return;
     }
     const { total, pending, reference } = selectionSummary();
+    track("checkout_whatsapp");
     const lines = selectionRows().map(
       ({ item: x, p, v }) =>
         `• ${p?.code || x.id} ${p?.title || p?.name || "Producto por confirmar"} | ${x.variant} | Cantidad: ${x.quantity} | ${p ? priceLabel(p) + " base" : "por confirmar"}${p && bcvPrice(p) ? " | " + bcvPrice(p) : ""}${!v || v.available === false || v.stock === 0 || (v.stock !== undefined && v.stock !== null && x.quantity > Number(v.stock)) ? " | DISPONIBILIDAD POR CONFIRMAR" : ""}`,
@@ -1158,11 +1181,10 @@ $("leadForm").onsubmit = async (e) => {
 $("privacyButton").onclick = () => {
   $("noticeTitle").textContent = "TUS DATOS, EN CLARO.";
   $("noticeContent").innerHTML =
-    `<p>Usamos el nombre y WhatsApp que compartas para responder tu consulta. Solo enviamos novedades si marcas la casilla opcional.</p><p>Puedes pedir acceso, corrección o eliminación y darte de baja escribiendo BAJA a nuestro WhatsApp.</p><a class="button secondary" href="${esc(whatsapp("BAJA. Quiero retirar mi consentimiento y eliminar mis datos de contacto."))}" target="_blank" rel="noopener">Solicitar baja por WhatsApp ↗︎</a><p>Las métricas opcionales cuentan navegación sin incluir nombre ni teléfono. Un clic en WhatsApp no se considera una venta.</p><label class="checkbox"><input type="checkbox" id="analyticsConsent" ${readLocal("boleta-analytics", false) ? "checked" : ""}><span>Permito métricas de navegación anónimas para mejorar la experiencia.</span></label>`;
+    `<p>Usamos el nombre y WhatsApp que compartas para responder tu consulta. Solo enviamos novedades si marcas la casilla opcional.</p><p>Puedes pedir acceso, corrección o eliminación y darte de baja escribiendo BAJA a nuestro WhatsApp.</p><a class="button secondary" href="${esc(whatsapp("BAJA. Quiero retirar mi consentimiento y eliminar mis datos de contacto."))}" target="_blank" rel="noopener">Solicitar baja por WhatsApp ↗︎</a><p>Las métricas opcionales usan un identificador aleatorio para estimar navegadores, visitas, origen y tiempo activo, sin nombre, teléfono ni historial de páginas externas. Un clic en WhatsApp no se considera una venta.</p><label class="checkbox"><input type="checkbox" id="analyticsConsent" ${readLocal("boleta-analytics", false) ? "checked" : ""}><span>Permito métricas de navegación anónimas para mejorar la experiencia.</span></label>`;
   openDialog("noticeDialog");
   $("analyticsConsent").onchange = (e) => {
-    writeLocal("boleta-analytics", e.target.checked);
-    if (e.target.checked) track("page_view");
+    setMetricsConsent(e.target.checked);
   };
 };
 const scrollMarks = new Set();
@@ -1219,7 +1241,8 @@ function runBrandIntro() {
 }
 runBrandIntro();
 async function init() {
-  track("page_view");
+  startMetrics();
+  setTimeout(offerMetrics, 5000);
   try {
     applySettings(await api("/api/site-settings"));
   } catch {
@@ -1229,6 +1252,13 @@ async function init() {
     $("editorButton").click();
   try {
     await loadProducts();
+    const sharedProduct = new URLSearchParams(location.search).get("pieza");
+    if (
+      sharedProduct &&
+      state.products.some((p) => String(p.id) === sharedProduct)
+    )
+      openProduct(sharedProduct);
+    else if (location.hash === "#catalogo") $("catalogo").scrollIntoView();
   } catch (err) {
     $("productCount").textContent = "Archivo no disponible temporalmente";
     $("productGrid").innerHTML =
@@ -1280,7 +1310,11 @@ function loadHero3D() {
       el.dataset.heroFallback = "unavailable";
     });
 }
-if (!new URLSearchParams(location.search).has("editor"))
+if (
+  !new URLSearchParams(location.search).has("editor") &&
+  !new URLSearchParams(location.search).has("pieza") &&
+  location.hash !== "#catalogo"
+)
   setTimeout(() => {
     if ("requestIdleCallback" in window)
       requestIdleCallback(loadHero3D, { timeout: 1600 });

@@ -174,6 +174,15 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/events", json={"event": "whatsapp_click"}).status_code, 200)
         self.assertEqual(self.client.get("/api/admin/stats").json()["events"]["whatsapp_click"], 1)
 
+    def test_monthly_stats_remain_private_and_month_is_validated(self):
+        stranger = TestClient(create_app(self.store))
+        self.assertEqual(stranger.get("/api/admin/stats?month=2026-12").status_code, 401)
+        self.assertEqual(self.client.get("/api/admin/stats?month=2026-13").status_code, 422)
+        data = self.client.get("/api/admin/stats?month=2026-12").json()
+        self.assertEqual(data["monthly"]["sessions"], 0)
+        self.assertNotIn("active_sessions", data)
+        self.assertNotIn("visitors", data["monthly"])
+
     def test_retired_rewards_return_gone_and_preserve_historical_state(self):
         def legacy(state):
             state["spins"] = {"historic": {"claim_code": "EXISTING"}}
@@ -265,3 +274,4 @@ class BackendTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -25,10 +25,11 @@ from starlette.concurrency import run_in_threadpool
 from PIL import Image, ImageOps, UnidentifiedImageError
 from .state import BASE, StateStore, StateUnavailable, StateConflict
 from .settings import DEFAULT_SETTINGS, ALLOWED_FONTS
+from .analytics import validate_event, record as record_analytics, report as analytics_report
 
 COOKIE = "boleta_admin"
 SESSION_TTL = 8 * 3600
-EVENTS = {"page_view", "view_product", "select_variant", "add_to_selection", "whatsapp_click", "faq_open", "radio_open", "studio_contact_click", "scroll_25", "scroll_50", "scroll_75", "scroll_100"}
+EVENTS = {"page_view", "view_product", "select_variant", "add_to_selection", "whatsapp_click", "faq_open", "radio_open", "studio_contact_click", "scroll_25", "scroll_50", "scroll_75", "scroll_100", "active_time", "open_cart", "checkout_whatsapp"}
 
 
 @lru_cache(maxsize=256)
@@ -784,24 +785,21 @@ def create_app(store=None):
         check_origin(request)
         rate(request, "events", 120, 60)
         data = await json_object(request)
-        # Reject all free-form properties: never store search text, names or IPs.
-        if not isinstance(data, dict) or set(data) - {"event", "product_id"} or data.get("event") not in EVENTS:
+        if not validate_event(data, EVENTS):
             raise HTTPException(422, "Evento inválido.")
         def change(state):
-            stats = state["stats"]
-            label = data["event"]
-            stats["events"][label] = stats["events"].get(label, 0) + 1
-            day = now()[:10]
-            stats["daily"][day] = stats["daily"].get(day, 0) + 1
-            stats["daily"] = dict(sorted(stats["daily"].items())[-366:])
-            stats["totals"] += 1
+            record_analytics(state, data, now(), os.environ.get("ADMIN_PASSWORD", "boleta-local-metrics"))
             return {"success": True}
         return repository().mutate(change)
 
     @app.get("/api/admin/stats")
-    def stats(auth=Depends(editor)):
-        state = repository().read()
-        return {**state["stats"], "leads_count": len(state["leads"]), "note": "Clics en WhatsApp no confirman conversaciones ni pagos."}
+    def stats(month: str = "", auth=Depends(editor)):
+        if not month:
+            from datetime import timedelta
+            month = (datetime.now(timezone.utc) - timedelta(hours=4)).strftime("%Y-%m")
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
+            raise HTTPException(422, "Mes inválido.")
+        return analytics_report(repository().read(), month)
 
     @app.post("/api/rewards/spin")
     async def retired_spin():
@@ -813,5 +811,6 @@ def create_app(store=None):
 
 
 app = create_app()
+
 
 
