@@ -82,6 +82,70 @@ test("customer reference is in dollars without bolivar amounts", () => {
 });
 
 import { catalogReference, quoteCatalogPayment } from "../dist/js/payments.js";
+import {
+  offerReference,
+  productCatalogQuote,
+  catalogSelectionPrices,
+} from "../dist/js/payments.js";
+
+test("offer is a single BCV reference without markup or an invented USD price", () => {
+  const p = { numeric_usd: 25, offer_enabled: true, offer_bcv_price: 20 };
+  const q = productCatalogQuote(p, payment);
+  assert.equal(q.baseUsd, null);
+  assert.equal(q.referenceBcvUsd, 20);
+  assert.equal(q.bs, 20 * payment.bcv_rate);
+  assert.equal(
+    productCatalogQuote({ ...p, numeric_usd: 90 }, payment).referenceBcvUsd,
+    20,
+  );
+  assert.equal(
+    productCatalogQuote({ ...p, offer_enabled: false }, payment).baseUsd,
+    25,
+  );
+  assert.equal(
+    productCatalogQuote({ ...p, offer_enabled: false }, payment)
+      .referenceBcvUsd,
+    30,
+  );
+  assert.equal(p.numeric_usd, 25);
+});
+test("mixed cart keeps normal USD apart from BCV-only offers and multiplies per unit", () => {
+  const offer = { numeric_usd: 25, offer_enabled: true, offer_bcv_price: 20 };
+  const normal = { numeric_usd: 25 };
+  assert.deepEqual(
+    catalogSelectionPrices([
+      { product: offer, quantity: 1 },
+      { product: normal, quantity: 1 },
+    ]),
+    {
+      total: 25,
+      normalReference: 30,
+      offerReference: 20,
+      reference: 50,
+      pending: false,
+    },
+  );
+  assert.deepEqual(catalogSelectionPrices([{ product: offer, quantity: 2 }]), {
+    total: 0,
+    normalReference: 0,
+    offerReference: 40,
+    reference: 40,
+    pending: false,
+  });
+  const variant = { ...offer, numeric_usd: 99 };
+  assert.equal(
+    catalogSelectionPrices([{ product: variant, quantity: 3 }]).reference,
+    60,
+  );
+  assert.equal(offerReference({ ...offer, offer_enabled: false }), null);
+  assert.equal(
+    catalogSelectionPrices([
+      { product: { numeric_usd: null }, quantity: 1 },
+      { product: offer, quantity: 1 },
+    ]).pending,
+    true,
+  );
+});
 test("catalog rounds the five-dollar markup per unit and sums before deposits", () => {
   assert.equal(catalogReference(20), 25);
   assert.equal(catalogReference(25), 30);
@@ -102,5 +166,4 @@ test("catalog rounds the five-dollar markup per unit and sums before deposits", 
     null,
   );
 });
-
 

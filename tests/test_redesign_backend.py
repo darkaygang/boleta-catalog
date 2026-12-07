@@ -14,6 +14,28 @@ from server.state import StateStore, StateUnavailable, StateConflict
 
 
 class BackendTests(unittest.TestCase):
+    def test_offer_persists_and_can_be_disabled_without_changing_original_price(self):
+        data = {"id":"offer-check", "title":"QA offer", "price":25, "offer_enabled":True, "offer_bcv_price":20, "variants":[{"id":"v-normal","size":"9","price":35,"quantity":3}]}
+        response = self.client.post("/api/products", json=data, headers=self.headers)
+        self.assertEqual(response.status_code,200,response.text)
+        record = next(p for p in StateStore(self.temp.name,allow_local=True).read()["products"] if p["id"] == data["id"])
+        self.assertTrue(record["offer_enabled"])
+        self.assertEqual(record["offer_bcv_price"],20)
+        self.assertEqual(record["price"],25)
+        disabled = self.client.patch("/api/products/offer-check", json={"offer_enabled":False}, headers=self.headers)
+        self.assertEqual(disabled.status_code,200,disabled.text)
+        self.assertFalse(disabled.json()["offer_enabled"])
+        self.assertEqual(disabled.json()["price"],25)
+        self.assertEqual(disabled.json()["offer_bcv_price"],20)
+        self.assertEqual(disabled.json()["variants"],data["variants"])
+
+    def test_offer_validation_and_legacy_default(self):
+        for patch in ({"offer_enabled":True}, {"offer_enabled":"true","offer_bcv_price":20}, {"offer_enabled":True,"offer_bcv_price":0}, {"offer_enabled":True,"offer_bcv_price":-1}, {"offer_bcv_price":True}):
+            response=self.client.post("/api/products",json={"title":"Invalid offer", **patch},headers=self.headers)
+            self.assertEqual(response.status_code,422,response.text)
+        legacy=self.client.get("/api/products").json()
+        self.assertTrue(all(p.get("offer_enabled") is not True for p in legacy))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.env = patch.dict(os.environ, {"ADMIN_PASSWORD": "test-only-strong-passphrase", "BOLETA_ENV": "development"})
@@ -274,4 +296,5 @@ class BackendTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 

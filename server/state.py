@@ -37,6 +37,8 @@ class StateStore:
         """Add new editor defaults without replacing previously saved decisions."""
         for product in document.get("products", []):
             product.setdefault("sold_out", False)
+            product.setdefault("offer_enabled", False)
+            product.setdefault("offer_bcv_price", None)
         for mode in ("draft", "published"):
             settings = document["settings"][mode]
             for key, default in DEFAULT_SETTINGS.items():
@@ -55,6 +57,8 @@ class StateStore:
         products = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
         for product in products:
             product.setdefault("sold_out", False)
+            product.setdefault("offer_enabled", False)
+            product.setdefault("offer_bcv_price", None)
         return {"revision": 0, "products": products, "settings": {"version": 0, "draft": copy.deepcopy(DEFAULT_SETTINGS), "published": copy.deepcopy(DEFAULT_SETTINGS), "history": []}, "leads": [], "stats": {"events": {}, "daily": {}, "totals": 0}, "spins": {}}
 
     def _connection(self):
@@ -143,3 +147,4 @@ class StateStore:
                 state["revision"] += 1
                 conn.execute("INSERT INTO app_state(id,document) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET document=excluded.document", (json.dumps(state, ensure_ascii=False),))
             return result
+
