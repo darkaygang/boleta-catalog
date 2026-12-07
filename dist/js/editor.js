@@ -646,7 +646,7 @@ async function editProduct(id) {
     const d = newDialog(
       "editProductDialog",
       id ? "EDITAR PIEZA." : "NUEVA PIEZA.",
-      `<form class="admin-form" id="productAdminForm"><p class="editor-note">Al guardar se modifica el catálogo. La publicación del diseño es independiente.</p><label>Nombre<input name="title" required maxlength="160" value="${esc(p.title || p.name || "")}"></label><div class="editor-row"><label>Categoría<input name="category" required value="${esc(p.category || "Accesorios")}"></label><label>Marca<input name="brand" value="${esc(p.brand || "BOLETA")}"></label></div><label>Precio USD (vacío = por confirmar)<input name="price" type="number" min="0" step="0.01" value="${esc(p.numeric_usd ?? p.price ?? "")}"></label><label>Descripción / materiales<textarea name="description">${esc(p.description || p.material || "")}</textarea></label><label>Tallas separadas por coma (si no hay variantes detalladas)<input name="sizes" value="${esc(Array.isArray(p.sizes) ? p.sizes.join(", ") : "Única")}"></label><label>Variantes: una por línea · talla | color | existencias | precio USD<textarea name="variants" placeholder="S | Negro | 3 | 25&#10;M | Morado | 2 | 25">${esc(variantText)}</textarea><span class="micro">Deja existencias vacías si están por confirmar. No se preselecciona una variante al comprar.</span></label><label>Fotos (puedes elegir varias)<input id="productPhotos" type="file" multiple accept="image/jpeg,image/png,image/webp"></label><div class="admin-gallery" id="adminGallery"></div><label class="checkbox"><input type="checkbox" name="sold_out" ${p.sold_out === true ? "checked" : ""}><span>Sold out (visible, sin encargos)</span></label><label class="checkbox"><input type="checkbox" name="is_purchased" ${p.is_purchased ? "checked" : ""}><span>Comprado al proveedor</span></label><label class="checkbox"><input type="checkbox" name="in_stock" ${p.in_stock !== false ? "checked" : ""}><span>Disponible para consultar</span></label><button class="button primary" type="submit">Guardar pieza en catálogo</button>${id ? '<button type="button" class="button secondary" id="mergeProduct">Unir esta pieza con otra</button><button type="button" class="button secondary editor-danger" id="archiveProduct">Archivar pieza</button>' : ""}<p id="productSaveStatus" role="status"></p></form>`,
+      `<form class="admin-form" id="productAdminForm"><p class="editor-note">Al guardar se modifica el catálogo. La publicación del diseño es independiente.</p><label>Nombre<input name="title" required maxlength="160" value="${esc(p.title || p.name || "")}"></label><div class="editor-row"><label>Categoría<input name="category" required value="${esc(p.category || "Accesorios")}"></label><label>Marca<input name="brand" value="${esc(p.brand || "BOLETA")}"></label></div><label>Precio USD original (se conserva al usar oferta; vacío = por confirmar)<input name="price" type="number" min="0" step="0.01" value="${esc(p.numeric_usd ?? p.price ?? "")}"></label><label class="checkbox"><input type="checkbox" name="offer_enabled" ${p.offer_enabled === true ? "checked" : ""}><span>Oferta · precio único en referencia BCV</span></label><label>Precio de oferta · ref. BCV<input name="offer_bcv_price" type="number" min="0.01" max="1000000" step="0.01" value="${esc(p.offer_bcv_price ?? "")}"></label><p class="editor-note">La oferta muestra solo su precio ref. BCV y OFERTA, sin recargo de $5 ni precio alternativo USD. Aplica a todas las variantes. Desactivarla recupera el precio USD original y su referencia normal.</p><label>Descripción / materiales<textarea name="description">${esc(p.description || p.material || "")}</textarea></label><label>Tallas separadas por coma (si no hay variantes detalladas)<input name="sizes" value="${esc(Array.isArray(p.sizes) ? p.sizes.join(", ") : "Única")}"></label><label>Variantes: una por línea · talla | color | existencias | precio USD<textarea name="variants" placeholder="S | Negro | 3 | 25&#10;M | Morado | 2 | 25">${esc(variantText)}</textarea><span class="micro">Deja existencias vacías si están por confirmar. No se preselecciona una variante al comprar.</span></label><label>Fotos (puedes elegir varias)<input id="productPhotos" type="file" multiple accept="image/jpeg,image/png,image/webp"></label><div class="admin-gallery" id="adminGallery"></div><label class="checkbox"><input type="checkbox" name="sold_out" ${p.sold_out === true ? "checked" : ""}><span>Sold out (visible, sin encargos)</span></label><label class="checkbox"><input type="checkbox" name="is_purchased" ${p.is_purchased ? "checked" : ""}><span>Comprado al proveedor</span></label><label class="checkbox"><input type="checkbox" name="in_stock" ${p.in_stock !== false ? "checked" : ""}><span>Disponible para consultar</span></label><button class="button primary" type="submit">Guardar pieza en catálogo</button>${id ? '<button type="button" class="button secondary" id="mergeProduct">Unir esta pieza con otra</button><button type="button" class="button secondary editor-danger" id="archiveProduct">Archivar pieza</button>' : ""}<p id="productSaveStatus" role="status"></p></form>`,
     );
     renderAdminGallery();
     $("productPhotos").onchange = async (e) => {
@@ -665,6 +665,13 @@ async function editProduct(id) {
         input.value = "";
       }
     };
+    const offerToggle = $("productAdminForm").elements.offer_enabled;
+    const offerPrice = $("productAdminForm").elements.offer_bcv_price;
+    const syncOfferRequired = () => {
+      offerPrice.required = offerToggle.checked;
+    };
+    offerToggle.onchange = syncOfferRequired;
+    syncOfferRequired();
     $("productAdminForm").onsubmit = saveProduct;
     if (id) {
       $("archiveProduct").onclick = () =>
@@ -750,6 +757,11 @@ async function saveProduct(e) {
       name: f.get("title"),
       category: f.get("category"),
       brand: f.get("brand"),
+      offer_enabled: f.get("offer_enabled") === "on",
+      offer_bcv_price:
+        f.get("offer_bcv_price") === ""
+          ? null
+          : Number(f.get("offer_bcv_price")),
       sold_out: f.get("sold_out") === "on",
       numeric_usd: price,
       price,

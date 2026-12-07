@@ -73,3 +73,10 @@ El servidor deberá inyectar cabeceras de seguridad HTTP (`X-Content-Type-Option
 
 ## Revisión aprobada 21/10/2026
 Ver ../estudio-interactivo/spec.md: reglas RF-20–32 prevalecen sobre PIN público, abono fijo y conversión ficticia históricos.
+
+
+## Oferta por pieza aprobada 07/12/2026
+RF-OFERTA-01: El editor permite activar offer_enabled y definir offer_bcv_price positivo. Una oferta activa muestra únicamente su precio ref. BCV y la etiqueta OFERTA, sin recargo de $5 ni precio alternativo USD. Se aplica a todas las variantes y cantidades; desactivarla recupera el USD original y su referencia normal sin reescribirlos.
+RF-OFERTA-02: El carrito separa USD de piezas regulares y referencias BCV de ofertas; totaliza referencias normales redondeadas por unidad más ofertas por cantidad. WhatsApp no atribuye un importe USD a piezas que solo se venden en referencia BCV. Precio desconocido permanece pendiente.
+RF-OFERTA-03: Los productos existentes permanecen sin oferta por defecto. Guardar, recargar y desactivar conserva precios, variantes, existencias y galerías originales. La publicación de código no activa ofertas en la base de producción.
+

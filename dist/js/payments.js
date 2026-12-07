@@ -82,6 +82,65 @@ export function catalogReference(base) {
   return usd === null ? null : Math.ceil(cents(usd + 5));
 }
 
+export function offerReference(product) {
+  return product?.offer_enabled === true
+    ? positive(product.offer_bcv_price)
+    : null;
+}
+export function referenceLabel(value) {
+  return `$${Number(value).toLocaleString("es-VE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ref. BCV`;
+}
+export function productCatalogQuote(product, payment = {}) {
+  const offer = offerReference(product);
+  if (product?.offer_enabled === true && offer === null) return null;
+  if (offer === null)
+    return quoteCatalogPayment(product?.numeric_usd ?? product?.price, payment);
+  const bcvRate = datedRate(payment.bcv_rate, payment.bcv_date);
+  return {
+    offer: true,
+    baseUsd: null,
+    referenceBcvUsd: offer,
+    bcvRate,
+    bcvDate: bcvRate === null ? null : payment.bcv_date,
+    bs: bcvRate === null ? null : cents(offer * bcvRate),
+  };
+}
+export function catalogSelectionPrices(rows) {
+  let normalUsd = 0,
+    normalReference = 0,
+    offerTotal = 0,
+    pending = false;
+  for (const { product, quantity } of rows) {
+    if (!product || !Number.isInteger(quantity) || quantity < 1) {
+      pending = true;
+      continue;
+    }
+    const offer = offerReference(product);
+    if (product.offer_enabled === true && offer === null) {
+      pending = true;
+      continue;
+    }
+    if (offer !== null) {
+      offerTotal += offer * quantity;
+      continue;
+    }
+    const base = positive(product.numeric_usd ?? product.price);
+    if (base === null) {
+      pending = true;
+      continue;
+    }
+    normalUsd += base * quantity;
+    normalReference += catalogReference(base) * quantity;
+  }
+  return {
+    total: cents(normalUsd),
+    normalReference: cents(normalReference),
+    offerReference: cents(offerTotal),
+    reference: cents(normalReference + offerTotal),
+    pending,
+  };
+}
+
 export function quoteCatalogPayment(
   base,
   payment = {},
@@ -111,5 +170,4 @@ export function quoteCatalogPayment(
     balanceBs: depositBs === null ? null : cents(bs - depositBs),
   };
 }
-
 

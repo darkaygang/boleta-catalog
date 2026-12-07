@@ -301,7 +301,7 @@ def normalize_product(data, existing=None):
     if not isinstance(data, dict) or len(json.dumps(data)) > 100000:
         raise HTTPException(422, "Producto inválido.")
     p = copy.deepcopy(existing or {})
-    allowed = {"id", "title", "name", "category", "brand", "numeric_usd", "price", "numeric_bcv", "price_usd", "price_bcv", "image", "image_url", "thumb", "gallery", "sizes", "variants", "material", "description", "tag", "status", "is_purchased", "in_stock", "available", "logistics_status", "quantity", "code", "sold_out"}
+    allowed = {"id", "title", "name", "category", "brand", "numeric_usd", "price", "numeric_bcv", "price_usd", "price_bcv", "image", "image_url", "thumb", "gallery", "sizes", "variants", "material", "description", "tag", "status", "is_purchased", "in_stock", "available", "logistics_status", "quantity", "code", "sold_out", "offer_enabled", "offer_bcv_price"}
     if set(data) - allowed:
         raise HTTPException(422, "Campo de producto desconocido.")
     p.update(data)
@@ -362,6 +362,15 @@ def normalize_product(data, existing=None):
     p["sold_out"] = data.get("sold_out", p.get("sold_out", False))
     if not isinstance(p["sold_out"], bool):
         raise HTTPException(422, "Estado agotado inválido.")
+    p["offer_enabled"] = data.get("offer_enabled", p.get("offer_enabled", False))
+    if not isinstance(p["offer_enabled"], bool):
+        raise HTTPException(422, "Estado de oferta inválido.")
+    offer_price = data.get("offer_bcv_price", p.get("offer_bcv_price"))
+    if offer_price is not None:
+        number(offer_price, 0.01, 1000000)
+    if p["offer_enabled"] and offer_price is None:
+        raise HTTPException(422, "Indica un precio de oferta positivo en referencia BCV.")
+    p["offer_bcv_price"] = offer_price
     p["in_stock"] = p["available"]
     p["status"] = p.get("status", "aprobado")
     if not isinstance(p["status"], str) or p["status"] not in {"aprobado", "descartado", "borrador"}:
@@ -614,7 +623,7 @@ def create_app(store=None):
             return await json_object(request)
         form = await request.form()
         result = {k: v for k, v in form.items() if isinstance(v, str)}
-        for key in ("price", "numeric_usd", "numeric_bcv"):
+        for key in ("price", "numeric_usd", "numeric_bcv", "offer_bcv_price"):
             if key in result:
                 try:
                     result[key] = float(result[key])
@@ -626,7 +635,7 @@ def create_app(store=None):
                     result[key] = json.loads(result[key])
                 except ValueError:
                     result[key] = [v.strip() for v in result[key].split(",") if v.strip()]
-        for key in ("available", "in_stock", "is_purchased", "sold_out"):
+        for key in ("available", "in_stock", "is_purchased", "sold_out", "offer_enabled"):
             if key in result:
                 if result[key].lower() not in {"true", "false"}:
                     raise HTTPException(422, "Estado inválido.")
@@ -811,6 +820,7 @@ def create_app(store=None):
 
 
 app = create_app()
+
 
 
 
